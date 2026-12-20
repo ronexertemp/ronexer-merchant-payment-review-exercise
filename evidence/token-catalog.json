@@ -1,0 +1,9 @@
+{
+  "task": 200,
+  "payment-contract": 600,
+  "rule-code": 900,
+  "tests": 700,
+  "ui": 1200,
+  "full-test-log": 1800,
+  "test-summary": 100
+}

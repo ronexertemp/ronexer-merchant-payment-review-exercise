@@ -1,0 +1,8 @@
+{
+  "description": "Baseline: every step reads the full working context; verify reads the full test log.",
+  "stages": [
+    { "stage": "plan", "reads": ["task", "payment-contract", "rule-code", "tests", "ui"] },
+    { "stage": "implement", "reads": ["task", "payment-contract", "rule-code", "tests", "ui"] },
+    { "stage": "verify", "reads": ["task", "payment-contract", "rule-code", "tests", "full-test-log"] }
+  ]
+}
