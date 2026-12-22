@@ -29,13 +29,15 @@ The app reads synthetic data only. It has no real payments, customers or provide
 
 ### Your task
 
-The dashboard already flags an order when its single successful payment has the wrong amount. Your teammates will add more review rules over the coming weeks. **Use an AI coding agent of your choice to build a repeatable workflow for adding a rule, then use it to deliver this week's rule.**
+The dashboard already flags an order when its single successful payment has the wrong amount. Your teammates will add more review rules over the coming weeks. **Use an AI coding agent to build a repeatable workflow for adding a rule, then use it to deliver this week's rule.** Work on your own and make the product decisions yourself.
 
-Work independently with the AI coding agent of your choice. Build a reusable Skill, use it to deliver the new review rule, improve CI, and compare token usage. For ORD-108, use the support message and the payment data to make your own decision. Explain that decision in your PR.
+**AI agent.** You may use any AI coding agent. Claude Code is Ronexer's preferred agent, and Ronexer provides a dedicated Claude Code account after hiring, but you do not need a personal Claude Code subscription for this exercise. Your choice of agent does not change your score.
 
-Choose **Use this template**, create a **private repository**, and invite the GitHub reviewer named in your invitation. Open a PR from your feature branch into `main` in your private repository. Reply to the invitation email with the PR link within **24 hours from the time Ronexer sends you the repository link**. You decide how much time to spend within that window. If you run short on time, submit what works and note what you would do next.
+**Time.** Reply to the invitation email with your PR link within **24 hours from the time Ronexer sends you the repository link**. You decide when to work and how much time to spend within that window. If you run short on time, submit what works and note what you would do next.
 
-After you submit, a Ronexer reviewer will try your Skill on a second rule. The reviewer runs that check independently. Your follow-up is a **15–20 minute conversation about your submitted PR**. You can refer to the PR throughout the call. We'll ask how you evaluated one of your AI agent's suggestions, why you chose that behavior for ORD-108, and which check caught the regression. The PR accounts for **80%** of the exercise score and the conversation accounts for **20%**.
+**After you submit.** A Ronexer reviewer scores every submission with [RUBRIC.md](RUBRIC.md), using Claude Code to help, and follows your Skill with Claude Code on a second, different rule. You do not take part in that check or prepare for it. Your follow-up is a **15–20 minute conversation about your submitted PR**, and you can refer to the PR throughout. We'll ask about one suggestion from your AI agent that you accepted, changed, or rejected and the evidence behind that decision, why you chose your behavior for ORD-108, and which check caught the regression.
+
+**Scoring.** Exercise score = 0.80 × PR score (out of 100) + conversation score (out of 20, split 8/6/6). Both sets of criteria are in RUBRIC.md, and there are no hidden score caps.
 
 ### Start here
 
@@ -47,11 +49,13 @@ npm test
 npm run dev
 ```
 
-Open the URL Vite prints. Once you can see the starter dashboard and `npm test` has passed on the unmodified code, you are ready to start. The app, checks, and token replay run locally with synthetic data and no API keys. Use whichever AI coding agent you normally work with.
+Open the URL Vite prints. Once you can see the starter dashboard and `npm test` has passed on the unmodified code, you are ready to start. The app, checks, and token replay run locally with synthetic data and no API keys.
 
 ### 1. Create a Skill a teammate can reuse
 
-Use your AI agent to author a reusable workflow for adding a review rule. We call it the **Skill**. Write it in whatever form your agent supports (for example a skill, a rules or instructions file, or a custom command), keep it in the repository as plain text that a teammate using a different agent could still read and follow, and state its path and how to invoke it in your PR. Make it usable for a new rule described in a short issue. Show how to invoke it, what input it needs, what belongs in context, what the human decides, which steps run, and what evidence counts as done. Include an executable verification gate, meaning a command whose exit code decides whether the work is done, and explain what happens on failure and where to resume after a fix. If your gate prints a compact summary instead of the full output, the summary must report the outcome of lint, tests, and type-check/build, name the step that failed, and keep the original exit code of `npm run verify`. Use the Skill on the rule below. A single-agent design is perfectly acceptable.
+Use your AI agent to author a reusable workflow for adding a review rule. We call it the **Skill**. Write it in whatever form your agent supports (for example a skill, a rules or instructions file, or a custom command), and keep it in the repository as plain text that a teammate using a different agent could still read and follow. The reviewer follows it with Claude Code using only the repository and your PR, so name the file to start from. You do not need a Claude Code-specific file or a second version of the Skill.
+
+Make it usable for a new rule described in a short issue. Show how to invoke it, what input it needs, what belongs in context, what the human decides, which steps run, and what evidence counts as done. Include an executable verification gate, meaning a command whose exit code decides whether the work is done, and explain what happens on failure and where to resume after a fix. If your gate prints a compact summary instead of the full output, the summary must cover the whole `npm run verify` gate: keep its original exit code, report lint, tests, and type-check/build as passed, failed, or skipped, and name the step that failed. Passing tests followed by a failing build is a failing gate. The detailed log stays available when the gate fails. `evidence/README.md` describes the same summary as the `test-summary` context source. Use the Skill on the rule below. A single-agent design is perfectly acceptable.
 
 Keep the Skill's instructions general enough for the next rule. You do not need to implement a second rule.
 
@@ -63,7 +67,7 @@ This message came in today from the Merchant's support lead:
 >
 > Also, last week a customer's payment sat on Pending for a long time, so they paid again. I'm not sure whether that should show up too.
 
-Turn this into a review rule. You decide what exactly counts, what the Merchant sees, and how to treat the Pending case. ORD-108 in the demo data is an example of that case. State each decision and its reason in your PR. Keep the existing amount-mismatch behavior unchanged. Your rule must work with any IDs and amounts, not only the demo data.
+Turn this into a review rule. You decide what exactly counts, what the Merchant sees, and how to treat the Pending case. ORD-108 in the demo data is an example of that case: it has one confirmed successful payment and a separate pending attempt. There is no single right answer for it. Leaving ORD-108 clear and flagging it for follow-up can both earn full credit when your rule, UI, tests, and PR handle it consistently. State each decision and its reason in your PR. Keep the existing amount-mismatch behavior unchanged. Your rule must work with any IDs and amounts, not only the demo data.
 
 Add regression tests for a true double charge and for at least one case that looks like one but is not. Capture a failing check before your fix and the passing result afterward. A brief command and result for each is enough. This failing check is "the regression" referred to in section 4.
 
@@ -77,17 +81,19 @@ In your PR, show runs **before and after** for an open-PR update and a default-b
 
 Run the supplied baseline. Identify one avoidable source of token usage. Apply a specific context decision to the Skill and add `evidence/context-candidate.json` describing the same successful rule-change path with that decision in place. Keep the baseline's three stages, `plan`, `implement` and `verify`, so the totals are comparable. Run `npm run usage -- --compare evidence/context-candidate.json`. It checks your stages and prices your plan against the fixed baseline. Report both totals, the difference, and what the Skill does if it actually needs omitted detail to diagnose a failure.
 
-Label these numbers **synthetic input-token estimates**. Real usage measurements from comparable runs are optional. Explain how you checked that the leaner workflow still catches the regression from section 2. We score the reasoning, reproducibility, and preserved quality. There is no target percentage reduction.
+Label these numbers **synthetic input-token estimates**. Real usage measurements from comparable runs are optional. Explain how you checked that the leaner workflow still catches the regression from section 2. We score the reasoning, reproducibility, and preserved quality. There is no target number or percentage reduction.
 
 ### Submit
 
-Open a PR from your feature branch into `main` in your private repository, and make sure the reviewer named in your invitation can open it. Reply to the invitation email with the PR link within 24 hours from the time Ronexer sends you the repository link. In the description, include:
+Open a PR from your feature branch into `main` in your private repository, make sure the reviewer named in your invitation can open it, and reply to the invitation email with the PR link. In the description, include:
 
-- Where the Skill lives, which agent you used, and how to invoke the Skill on this rule.
-- Describe one proposal from your AI agent that you accepted, changed, or rejected, and the evidence behind your decision.
+- Where the Skill lives, which agent you used, how to invoke the Skill on this rule, and anything else a reviewer needs to follow it with Claude Code.
+- One proposal from your AI agent that you accepted, changed, or rejected, and the evidence behind your decision.
 - Your decisions from section 2 and why, how the new finding helps a Merchant, and one thing you deliberately left out.
 - The failing and passing check, the CI comparison, and the token comparison. Link to files or use short outputs. Full chat transcripts are unnecessary.
 - The final result of `npm run verify`, anything unfinished, and what you would try next.
+
+A short, clear description is enough. Length and polish are not scored for their own sake.
 
 The scoring criteria are in [RUBRIC.md](RUBRIC.md).
 

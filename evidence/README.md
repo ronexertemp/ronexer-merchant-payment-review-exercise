@@ -27,7 +27,19 @@ npm run usage -- --compare evidence/context-candidate.json     # the exercise co
 | `tests` | 700 | The test files: `src/**/*.test.ts(x)`. |
 | `ui` | 1200 | `src/App.tsx` and `src/styles.css`. |
 | `full-test-log` | 1800 | The complete console output of `npm run verify`. |
-| `test-summary` | 100 | Only the pass/fail summary of a test run: the `Test Files` and `Tests` lines, plus the names of any failing tests. |
+| `test-summary` | 100 | A compact summary of the whole `npm run verify` gate, not only the test step. See below. |
+
+### What `test-summary` stands for
+
+Despite its name, `test-summary` stands for a summary of the **full verification gate**: lint, tests, and type-check/build. A summary priced as `test-summary` must report:
+
+- the original exit code of `npm run verify`, which is also the gate's result;
+- each step (lint, tests, type-check/build) as passed, failed, or skipped;
+- which step failed, and which later steps were skipped because `npm run verify` stops at the first failure.
+
+Passing tests followed by a failing build is a failing gate, and the summary must say so. When the gate fails, the detailed log can still be read to diagnose the failure.
+
+The catalog only prices context. It does not produce a summary or decide what a workflow reads. Whether your Skill uses a summary, how it produces one, and when it reads more are part of the Skill you design. Section 1 of the main README states the same requirements for a gate that prints a summary.
 
 ## Baseline
 

@@ -11,6 +11,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const script = join(root, 'scripts/usage.mjs');
 const baselinePath = join(root, 'evidence/context-baseline.json');
 const catalog = loadCatalog();
+const baseline = JSON.parse(readFileSync(baselinePath, 'utf8'));
 
 const run = (...args) => spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' });
 const writePlan = (text) => {
@@ -18,6 +19,7 @@ const writePlan = (text) => {
   writeFileSync(file, text);
   return file;
 };
+const stage = (name, reads = ['task']) => ({ stage: name, reads });
 
 describe('usage replay', () => {
   it('keeps the fixed catalog weights', () => {
@@ -33,7 +35,7 @@ describe('usage replay', () => {
   });
 
   it('totals the baseline at 11,400', () => {
-    const result = estimate(JSON.parse(readFileSync(baselinePath, 'utf8')), catalog);
+    const result = estimate(baseline, catalog);
     expect(result.stages).toEqual([
       { stage: 'plan', tokens: 3600 },
       { stage: 'implement', tokens: 3600 },
@@ -73,27 +75,42 @@ describe('usage replay', () => {
 });
 
 describe('exercise comparison (--compare)', () => {
-  const stage = (name, reads = ['task']) => ({ stage: name, reads });
-  const baseline = JSON.parse(readFileSync(baselinePath, 'utf8'));
+  it('reports per-stage totals and a signed difference', () => {
+    // An artificial catalog and plans that check the arithmetic only. They stand for no real context source.
+    const toyCatalog = { alpha: 10, beta: 40, gamma: 300 };
+    const first = { stages: [stage('plan', ['gamma']), stage('implement', ['alpha', 'beta']), stage('verify', ['beta', 'beta'])] };
+    const second = { stages: [stage('plan', ['alpha']), stage('implement', ['alpha', 'beta', 'gamma']), stage('verify', ['beta'])] };
 
-  it('compares a valid candidate plan with the fixed baseline', () => {
-    const candidate = {
-      stages: [
-        stage('plan', ['task', 'payment-contract', 'rule-code', 'tests', 'ui']),
-        stage('implement', ['task', 'payment-contract', 'rule-code', 'tests', 'ui']),
-        stage('verify', ['task', 'payment-contract', 'rule-code', 'tests', 'test-summary']),
-      ],
-    };
-    const result = compare(candidate, baseline, catalog);
-    expect(result.baseline).toBe(11_400);
-    expect(result.candidate).toBe(9_700);
-    expect(result.difference).toBe(-1_700);
-    expect(result.rows.map((r) => r.stage)).toEqual(['plan', 'implement', 'verify']);
+    const lower = compare(second, first, toyCatalog);
+    expect(lower.rows).toEqual([
+      { stage: 'plan', baseline: 300, candidate: 10 },
+      { stage: 'implement', baseline: 50, candidate: 350 },
+      { stage: 'verify', baseline: 80, candidate: 40 },
+    ]);
+    expect(lower.baseline).toBe(430);
+    expect(lower.candidate).toBe(400);
+    expect(lower.difference).toBe(-30);
+    expect(compare(first, second, toyCatalog).difference).toBe(30);
+  });
 
-    const out = run('--compare', writePlan(JSON.stringify(candidate)));
+  it('shows no difference when the fixed baseline is compared with itself', () => {
+    const out = run('--compare', baselinePath);
     expect(out.status).toBe(0);
-    expect(out.stdout).toMatch(/verify\s+4,200\s+2,500\s+-1,700/);
-    expect(out.stdout).toMatch(/total\s+11,400\s+9,700\s+-1,700/);
+    expect(out.stdout).toMatch(/^\s*plan\s+3,600\s+3,600\s+0$/m);
+    expect(out.stdout).toMatch(/^\s*implement\s+3,600\s+3,600\s+0$/m);
+    expect(out.stdout).toMatch(/^\s*verify\s+4,200\s+4,200\s+0$/m);
+    expect(out.stdout).toMatch(/^\s*total\s+11,400\s+11,400\s+0\s+synthetic input tokens$/m);
+  });
+
+  it('prints a positive difference for a deliberately redundant read', () => {
+    // The baseline with one extra, pointless read in the plan stage.
+    const redundant = {
+      stages: baseline.stages.map((s) => (s.stage === 'plan' ? { ...s, reads: [...s.reads, 'task'] } : s)),
+    };
+    const out = run('--compare', writePlan(JSON.stringify(redundant)));
+    expect(out.status).toBe(0);
+    expect(out.stdout).toMatch(/^\s*plan\s+3,600\s+3,800\s+\+200$/m);
+    expect(out.stdout).toMatch(/^\s*total\s+11,400\s+11,600\s+\+200\s+synthetic input tokens$/m);
   });
 
   it.each([
@@ -114,4 +131,3 @@ describe('exercise comparison (--compare)', () => {
     expect(out.stdout).toMatch(/total\s+400/);
   });
 });
-
